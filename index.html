@@ -1,0 +1,2195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mercado Vivo | Mercados Municipales y Ferias de Productores</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            // Regla 60-30-10: Blanco predominante (60%), Verde secundario (30%), Morado acento (10%)
+            brand: {
+              green: '#15803D',      // Verde secundario principal (30%)
+              greenLight: '#16A34A', // Verde hover/activo
+              greenSoft: '#DCFCE7',  // Verde suave fondos
+              purple: '#7C3AED',     // Morado acento (10%)
+              purpleDark: '#6D28D9', // Morado hover
+              purpleSoft: '#F3E8FF', // Morado suave
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Estilos personalizados para fluidez visual, scrollbars limpios y microinteracciones HCI */
+    body {
+      background-color: #F8FAFC; /* 60% Blanco/Gris ultra limpio */
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Ocultar barra de desplazamiento en carruseles manteniendo funcionalidad */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Animaciones suaves para transiciones de vistas y modales */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-view {
+      animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Pulso suave para indicador "Abierto ahora" */
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.25); }
+    }
+    .pulse-dot {
+      animation: pulseDot 2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-brand-purpleSoft selection:text-brand-purple">
+
+  <!-- =====================================================================
+       1. ENCABEZADO COMPARTIDO PERSISTENTE (Navegación Enfocada y Consistente)
+       ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Fila Superior: Logo, Buscador Global, Botón Listas y Botón Yo -->
+      <div class="flex items-center justify-between gap-3 py-3">
+        <!-- Logo Mercado Vivo -->
+        <button onclick="switchView('view1')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+          <div class="w-10 h-10 rounded-xl bg-brand-green flex items-center justify-center text-white shadow-sm group-hover:bg-brand-greenLight transition-colors">
+            <i data-lucide="sprout" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <span class="block text-lg font-extrabold tracking-tight text-slate-900 leading-none">
+              Mercado <span class="text-brand-green">Vivo</span>
+            </span>
+            <span class="hidden sm:block text-[11px] font-medium text-slate-500 mt-0.5">
+              Feria Municipal & Productores
+            </span>
+          </div>
+        </button>
+
+        <!-- Barra de búsqueda global interactiva -->
+        <div class="flex-1 max-w-xl relative">
+          <div class="relative flex items-center">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none"></i>
+            <input
+              id="globalSearchInput"
+              type="text"
+              placeholder="Buscar paltas, tomates, talleres o puestos..."
+              oninput="handleGlobalSearch(this.value)"
+              onfocus="showSearchDropdown()"
+              class="w-full pl-10 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-brand-green focus:ring-2 focus:ring-brand-greenSoft transition-all"
+            />
+            <button
+              id="clearSearchBtn"
+              onclick="clearGlobalSearch()"
+              class="hidden absolute right-2.5 p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+              aria-label="Limpiar búsqueda"
+            >
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Sugerencias rápidas de búsqueda (Clasificación múltiple y descubribilidad) -->
+          <div id="searchDropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 z-50">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sugerencias frecuentes</span>
+              <button onclick="hideSearchDropdown()" class="text-xs text-slate-400 hover:text-slate-600">Cerrar</button>
+            </div>
+            <div id="searchResultsContainer" class="space-y-1 max-h-64 overflow-y-auto">
+              <!-- Dinámico vía JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Acciones Rápidas: Botón Listas + Botón Yo (Perfil) -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Botón Listas con badge contador dinámico -->
+          <button
+            onclick="switchView('view3')"
+            class="relative flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-brand-greenSoft/70 hover:bg-brand-greenSoft text-brand-green font-semibold text-sm transition-all active:scale-95"
+            title="Ir a mis listas de compras"
+          >
+            <i data-lucide="shopping-basket" class="w-4 h-4"></i>
+            <span class="hidden md:inline">Listas</span>
+            <span id="headerListCount" class="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 text-xs font-bold bg-brand-green text-white rounded-full">
+              3
+            </span>
+          </button>
+
+          <!-- Botón Yo (Perfil de usuario) -->
+          <button
+            onclick="openModal('profileModal')"
+            class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm shadow-xs transition-all active:scale-95"
+            title="Mi perfil y preferencias"
+          >
+            <div class="w-6 h-6 rounded-full bg-brand-purpleSoft text-brand-purple flex items-center justify-center font-bold text-xs">
+              YO
+            </div>
+            <span class="hidden sm:inline">Yo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Fila Inferior del Header: Selector de Navegación Enfocada entre las 3 Vistas/Segmentos -->
+      <nav aria-label="Navegación principal entre pantallas" class="flex items-center gap-1.5 sm:gap-2 pb-2.5 overflow-x-auto no-scrollbar">
+        <button
+          id="nav-view1"
+          onclick="switchView('view1')"
+          class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-brand-green text-white shadow-xs"
+        >
+          <i data-lucide="compass" class="w-4 h-4"></i>
+          <span>1. Explorar Mercado</span>
+        </button>
+
+        <button
+          id="nav-view2"
+          onclick="switchView('view2')"
+          class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-slate-100 text-slate-600 hover:bg-slate-200/70"
+        >
+          <i data-lucide="store" class="w-4 h-4"></i>
+          <span>2. Puesto y Asistencia Fácil</span>
+        </button>
+
+        <button
+          id="nav-view3"
+          onclick="switchView('view3')"
+          class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-slate-100 text-slate-600 hover:bg-slate-200/70"
+        >
+          <i data-lucide="tag" class="w-4 h-4"></i>
+          <span>3. Producto, Etiquetas y Mi Lista</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       TOAST GLOBAL DE VISIBILIDAD DEL ESTADO DEL SISTEMA
+       ===================================================================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- =====================================================================
+       CONTENIDO PRINCIPAL (3 PANTALLAS CONECTADAS)
+       ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================
+         PANTALLA 1: EXPLORAR PRODUCTOS LOCALES (Segmento 1)
+         =================================================================== -->
+    <section id="view1" class="view-section animate-view space-y-8">
+
+      <!-- Divisor Superior con Botón Morado Acento para Asistente IA -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-greenSoft text-brand-green text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-brand-green pulse-dot"></span>
+            Feria Municipal Abierta Hoy • 07:00 a 15:00
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+            Explora productos frescos y locales cerca de ti
+          </h1>
+          <p class="text-sm text-slate-600">
+            Descubre cosechas del día, puestos abiertos ahora y recomendaciones adaptadas a tu cocina.
+          </p>
+        </div>
+
+        <!-- Botón destacado en Morado Acento (10%) que abre Chat IA -->
+        <button
+          onclick="openModal('aiChatModal')"
+          class="flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl bg-brand-purple hover:bg-brand-purpleDark text-white font-bold text-sm shadow-md shadow-brand-purple/20 transition-all hover:-translate-y-0.5 active:translate-y-0 shrink-0"
+        >
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+          <span>Recomendaciones IA por Gustos</span>
+        </button>
+      </div>
+
+      <!-- Carrusel 1: Tiendas disponibles ahora -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-2 h-6 rounded-full bg-brand-green"></div>
+            <h2 class="text-lg font-bold text-slate-900">Tiendas disponibles ahora</h2>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-greenSoft text-brand-green">
+              6 puestos activos
+            </span>
+          </div>
+          <button
+            onclick="switchView('view2')"
+            class="text-sm font-semibold text-brand-green hover:text-brand-greenLight flex items-center gap-1"
+          >
+            <span>Ver directorio</span>
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Contenedor horizontal deslizable de tiendas -->
+        <div id="storesCarousel" class="flex gap-4 overflow-x-auto pb-2 no-scrollbar snap-x">
+          <!-- Renderizado dinámicamente vía JS -->
+        </div>
+      </div>
+
+      <!-- Divisor Inferior con Carrusel de Talleres en Tendencia -->
+      <div class="border-t border-slate-200 pt-7 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-2 h-6 rounded-full bg-brand-purple"></div>
+            <h2 class="text-lg font-bold text-slate-900">Talleres en tendencia</h2>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-purpleSoft text-brand-purple">
+              Inscripción gratuita
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">Aprende con productores locales este fin de semana</p>
+        </div>
+
+        <!-- Carrusel de Talleres -->
+        <div id="workshopsCarousel" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Renderizado dinámicamente vía JS -->
+        </div>
+      </div>
+
+      <!-- Sección Final: Catálogo de Productos Frescos -->
+      <div class="border-t border-slate-200 pt-7 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <div class="w-2 h-6 rounded-full bg-brand-green"></div>
+            <h2 class="text-lg font-bold text-slate-900">Catálogo de Productos Frescos</h2>
+          </div>
+
+          <!-- Filtros rápidos de clasificación múltiple -->
+          <div id="catalogFilters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button onclick="filterCatalog('todos')" data-filter="todos" class="cat-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-brand-green text-white">
+              Todos
+            </button>
+            <button onclick="filterCatalog('Verduras')" data-filter="Verduras" class="cat-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">
+              Verduras
+            </button>
+            <button onclick="filterCatalog('Frutas')" data-filter="Frutas" class="cat-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">
+              Frutas
+            </button>
+            <button onclick="filterCatalog('Lácteos y Pan')" data-filter="Lácteos y Pan" class="cat-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">
+              Lácteos y Pan
+            </button>
+            <button onclick="filterCatalog('Oferta')" data-filter="Oferta" class="cat-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-brand-purpleSoft text-brand-purple hover:bg-brand-purple/20">
+              🔥 En Oferta
+            </button>
+          </div>
+        </div>
+
+        <!-- Grilla de productos -->
+        <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Renderizado dinámicamente vía JS -->
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ===================================================================
+         PANTALLA 2: ASISTENCIA Y DETALLE DE TIENDA (Segmento 2)
+         Diseñada para alta accesibilidad, claridad y baja fricción tecnológica
+         =================================================================== -->
+    <section id="view2" class="view-section hidden animate-view space-y-6">
+
+      <!-- Barra superior de retorno y selector de puesto -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button
+          onclick="switchView('view1')"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors"
+        >
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Volver a Explorar</span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-medium text-slate-500">Cambiando puesto:</span>
+          <select
+            id="storeSelector"
+            onchange="selectStoreById(this.value)"
+            class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:border-brand-green"
+          >
+            <!-- Opciones vía JS -->
+          </select>
+        </div>
+      </div>
+
+      <!-- BOTÓN GRANDE Y MUY VISIBLE DE "NECESITO AYUDA" (Agente Multimodal) -->
+      <button
+        onclick="openModal('multimodalHelpModal')"
+        class="w-full p-5 sm:p-6 rounded-2xl bg-brand-purple hover:bg-brand-purpleDark text-white shadow-lg shadow-brand-purple/25 flex flex-col sm:flex-row items-center justify-between gap-4 transition-all active:scale-[0.99] text-left group"
+      >
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <i data-lucide="hand-helping" class="w-8 h-8 sm:w-9 sm:h-9 text-white"></i>
+          </div>
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-bold uppercase tracking-wider mb-1">
+              Asistente Amigable por Voz y Texto
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Necesito Ayuda
+            </h2>
+            <p class="text-sm sm:text-base text-purple-100 mt-0.5">
+              Toca aquí si quieres que te leamos los precios, te expliquemos cómo llegar o te ayudemos a comprar.
+            </p>
+          </div>
+        </div>
+        <div class="px-5 py-3 rounded-xl bg-white text-brand-purple font-extrabold text-sm sm:text-base shrink-0 shadow-xs">
+          Hablar o Escuchar →
+        </div>
+      </button>
+
+      <!-- Tarjeta Principal de la Tienda / Puesto Seleccionado -->
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+        <div class="p-6 sm:p-8 space-y-6">
+          <!-- Título Grande de la Tienda + Estado -->
+          <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-slate-100 pb-6">
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-greenSoft text-brand-green text-sm font-bold">
+                  <span class="w-2.5 h-2.5 rounded-full bg-brand-green pulse-dot"></span>
+                  Abierto ahora • Pasillo B, Puesto #14
+                </span>
+                <span id="storeBadgeSpecialty" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-sm font-semibold">
+                  Frutas y Verduras Orgánicas
+                </span>
+              </div>
+              <h1 id="storeTitle" class="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+                Puesto Don Mateo - Huerta Familiar
+              </h1>
+              <p id="storeDescription" class="text-base text-slate-600 max-w-3xl leading-relaxed">
+                Cosechamos cada madrugada en el valle local. Sin intermediarios, precios justos y atención paciente para todos nuestros vecinos.
+              </p>
+            </div>
+
+            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 shrink-0 text-left sm:text-right">
+              <span class="text-xs font-semibold text-slate-500 block">Tiempo caminando desde entrada</span>
+              <span id="storeWalkTime" class="text-xl font-extrabold text-brand-green">3 minutos (120 m)</span>
+              <span class="text-xs text-slate-500 block mt-1">Acepta efectivo y billetera digital</span>
+            </div>
+          </div>
+
+          <!-- Galería de Fotos Reales del Puesto -->
+          <div class="space-y-3">
+            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="camera" class="w-5 h-5 text-brand-green"></i>
+              <span>Fotos reales del puesto y productos de hoy</span>
+            </h3>
+            <div id="storeGallery" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <!-- Imágenes cargadas vía JS con fallback -->
+            </div>
+          </div>
+
+          <!-- Secciones Desplegables (Acordeones de Revelación Progresiva) -->
+          <div class="space-y-4 pt-2">
+            <h3 class="text-base font-bold text-slate-800">Toca cada sección para ver más detalles:</h3>
+
+            <!-- Acordeón 1: Productos disponibles en el puesto -->
+            <div class="border-2 border-slate-200 rounded-2xl overflow-hidden bg-slate-50/50">
+              <button
+                onclick="toggleAccordion('accProducts')"
+                class="w-full p-5 flex items-center justify-between text-left bg-white hover:bg-slate-50 transition-colors"
+                aria-expanded="true"
+              >
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-brand-greenSoft text-brand-green flex items-center justify-center">
+                    <i data-lucide="apple" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <span class="block text-lg font-bold text-slate-900">Productos disponibles hoy en este puesto</span>
+                    <span class="text-sm text-slate-500">Precios claros por kilo o unidad listos para llevar</span>
+                  </div>
+                </div>
+                <i id="icon-accProducts" data-lucide="chevron-down" class="w-6 h-6 text-slate-500 transition-transform rotate-180"></i>
+              </button>
+
+              <div id="accProducts" class="p-5 border-t border-slate-200 bg-white">
+                <div id="storeProductsList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <!-- Renderizado vía JS -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Acordeón 2: Talleres o eventos que organizará el puesto -->
+            <div class="border-2 border-slate-200 rounded-2xl overflow-hidden bg-slate-50/50">
+              <button
+                onclick="toggleAccordion('accWorkshops')"
+                class="w-full p-5 flex items-center justify-between text-left bg-white hover:bg-slate-50 transition-colors"
+                aria-expanded="false"
+              >
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-brand-purpleSoft text-brand-purple flex items-center justify-center">
+                    <i data-lucide="calendar-heart" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <span class="block text-lg font-bold text-slate-900">Talleres y actividades gratuitas del puesto</span>
+                    <span class="text-sm text-slate-500">Resumen fácil: aprende a elegir frutas y conservar alimentos</span>
+                  </div>
+                </div>
+                <i id="icon-accWorkshops" data-lucide="chevron-down" class="w-6 h-6 text-slate-500 transition-transform"></i>
+              </button>
+
+              <div id="accWorkshops" class="hidden p-5 border-t border-slate-200 bg-white space-y-3">
+                <div id="storeWorkshopsSummary" class="space-y-3">
+                  <!-- Renderizado vía JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Botón Prominente: Calcular Presupuesto y Tiempo de Compra -->
+          <div class="pt-4 border-t border-slate-100">
+            <button
+              onclick="toggleBudgetCalculator()"
+              class="w-full sm:w-auto px-6 py-4 rounded-2xl bg-brand-green hover:bg-brand-greenLight text-white font-extrabold text-base sm:text-lg shadow-md shadow-brand-green/20 flex items-center justify-center gap-3 transition-all active:scale-95"
+            >
+              <i data-lucide="calculator" class="w-6 h-6"></i>
+              <span>Calcular presupuesto y tiempo de compra</span>
+            </button>
+
+            <!-- Panel Desplegable de Calculadora Interactiva Sencilla -->
+            <div id="budgetCalculatorPanel" class="hidden mt-5 p-6 rounded-2xl bg-brand-greenSoft/40 border-2 border-brand-green/30 space-y-5 animate-view">
+              <div class="flex items-center justify-between">
+                <h4 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="wallet" class="w-5 h-5 text-brand-green"></i>
+                  <span>Planificador Fácil de Visita y Gasto</span>
+                </h4>
+                <button onclick="toggleBudgetCalculator()" class="text-sm font-semibold text-slate-500 hover:text-slate-800">
+                  Ocultar
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <!-- Control 1: Personas en el hogar -->
+                <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
+                  <label class="block text-sm font-bold text-slate-700">1. ¿Para cuántas personas compras?</label>
+                  <div class="flex items-center gap-3">
+                    <button onclick="adjustCalcPeople(-1)" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-lg">-</button>
+                    <span id="calcPeopleVal" class="text-2xl font-extrabold text-slate-900 flex-1 text-center">2</span>
+                    <button onclick="adjustCalcPeople(1)" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-lg">+</button>
+                  </div>
+                </div>
+
+                <!-- Control 2: Días de abastecimiento -->
+                <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
+                  <label class="block text-sm font-bold text-slate-700">2. ¿Para cuántos días?</label>
+                  <select id="calcDaysSelect" onchange="recalculateTrip()" class="w-full p-2.5 rounded-xl border border-slate-200 font-bold text-slate-800 bg-slate-50">
+                    <option value="3">3 días (Compra ligera)</option>
+                    <option value="7" selected>7 días (Semana completa)</option>
+                    <option value="14">14 días (Quincena)</option>
+                  </select>
+                </div>
+
+                <!-- Control 3: Ritmo de recorrido -->
+                <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
+                  <label class="block text-sm font-bold text-slate-700">3. Tu ritmo de caminata</label>
+                  <select id="calcPaceSelect" onchange="recalculateTrip()" class="w-full p-2.5 rounded-xl border border-slate-200 font-bold text-slate-800 bg-slate-50">
+                    <option value="tranquilo" selected>Tranquilo y con pausas</option>
+                    <option value="rapido">Directo al puesto</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Resultado Claro y Accesible -->
+              <div class="bg-white p-5 rounded-2xl border border-brand-green/40 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                  <div class="p-3 rounded-xl bg-brand-greenSoft text-brand-green">
+                    <i data-lucide="coins" class="w-7 h-7"></i>
+                  </div>
+                  <div>
+                    <span class="text-xs font-bold uppercase text-slate-500">Presupuesto estimado recomendado</span>
+                    <p id="calcTotalMoney" class="text-3xl font-extrabold text-brand-green">$24.500</p>
+                  </div>
+                </div>
+
+                <div class="h-px sm:h-12 w-full sm:w-px bg-slate-200"></div>
+
+                <div class="flex items-center gap-4">
+                  <div class="p-3 rounded-xl bg-brand-purpleSoft text-brand-purple">
+                    <i data-lucide="clock" class="w-7 h-7"></i>
+                  </div>
+                  <div>
+                    <span class="text-xs font-bold uppercase text-slate-500">Tiempo estimado en la feria</span>
+                    <p id="calcTotalTime" class="text-3xl font-extrabold text-brand-purple">25 min</p>
+                  </div>
+                </div>
+
+                <button
+                  onclick="applySuggestedBudgetToList()"
+                  class="w-full sm:w-auto px-4 py-3 rounded-xl bg-brand-purple hover:bg-brand-purpleDark text-white font-bold text-sm transition-colors"
+                >
+                  Cargar canasta sugerida a mi lista
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ===================================================================
+         PANTALLA 3: FICHA DE PRODUCTO, ETIQUETAS Y LISTA DE COMPRAS (Segmento 3)
+         =================================================================== -->
+    <section id="view3" class="view-section hidden animate-view space-y-8">
+
+      <!-- Bloque Superior: Ficha Detallada del Producto Seleccionado -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12">
+          <!-- Fotografía de alta calidad del producto -->
+          <div class="lg:col-span-5 relative bg-slate-100 min-h-[260px] sm:min-h-[340px]">
+            <img
+              id="detailProductImg"
+              src="https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&w=900&q=80"
+              alt="Palta Hass Orgánica"
+              onerror="this.src='https://placehold.co/600x500/DCFCE7/15803D?text=Producto+Fresco'"
+              class="w-full h-full object-cover"
+            />
+            <div class="absolute top-4 left-4 flex flex-wrap gap-2" id="detailProductBadges">
+              <!-- Etiquetas dinámicas -->
+            </div>
+          </div>
+
+          <!-- Información, Descripción y Acciones -->
+          <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-6">
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span id="detailProductStore" class="text-xs font-bold uppercase tracking-wider text-brand-green bg-brand-greenSoft px-3 py-1 rounded-full">
+                  Puesto Don Mateo • Pasillo B
+                </span>
+
+                <!-- Botón Guía de Etiquetas (Segmento 3: Ofertas y Tendencias) -->
+                <button
+                  onclick="openModal('labelsGuideModal')"
+                  class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand-purpleSoft hover:bg-brand-purple/20 text-brand-purple font-bold text-xs sm:text-sm transition-colors"
+                >
+                  <i data-lucide="badge-info" class="w-4 h-4"></i>
+                  <span>Guía de etiquetas</span>
+                </button>
+              </div>
+
+              <div>
+                <h1 id="detailProductName" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                  Palta Hass Orgánica de Temporada
+                </h1>
+                <div class="flex items-baseline gap-3 mt-2">
+                  <span id="detailProductPrice" class="text-3xl font-extrabold text-brand-green">$3.800</span>
+                  <span id="detailProductUnit" class="text-sm font-medium text-slate-500">/ kg (aprox. 4-5 unidades)</span>
+                  <span id="detailProductOldPrice" class="text-sm text-slate-400 line-through">$4.600</span>
+                </div>
+              </div>
+
+              <p id="detailProductDesc" class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                Cosechada en su punto óptimo de maduración en huertos familiares libres de pesticidas sintéticos. Cremosa, rica en grasas saludables y perfecta para ensaladas o desayunos.
+              </p>
+
+              <!-- Micro-indicadores de valor -->
+              <div class="grid grid-cols-3 gap-2 pt-1">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
+                  <span class="block text-xs text-slate-400">Origen</span>
+                  <span class="text-xs sm:text-sm font-bold text-slate-800">Km 0 (18 km)</span>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
+                  <span class="block text-xs text-slate-400">Cosecha</span>
+                  <span class="text-xs sm:text-sm font-bold text-brand-green">Hoy 05:30 AM</span>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
+                  <span class="block text-xs text-slate-400">Tendencia</span>
+                  <span class="text-xs sm:text-sm font-bold text-brand-purple">Top #1 Semana</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Botón Agregar a la Lista + Confirmación Visual Inmediata -->
+            <div class="pt-4 border-t border-slate-100 space-y-3">
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <button
+                  id="addToListMainBtn"
+                  onclick="addCurrentProductToSelectedList()"
+                  class="flex-1 py-4 px-6 rounded-xl bg-brand-green hover:bg-brand-greenLight text-white font-extrabold text-base shadow-md shadow-brand-green/20 flex items-center justify-center gap-2.5 transition-all active:scale-[0.98]"
+                >
+                  <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                  <span>Agregar a la lista</span>
+                </button>
+
+                <button
+                  onclick="switchView('view1')"
+                  class="py-4 px-5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm text-center"
+                >
+                  Seguir explorando
+                </button>
+              </div>
+
+              <!-- Banner de Afirmación de Confirmado (Visibilidad del estado del sistema) -->
+              <div
+                id="addedConfirmationBanner"
+                class="hidden items-center justify-between gap-3 p-3.5 rounded-xl bg-brand-greenSoft border border-brand-green/40 text-brand-green animate-view"
+              >
+                <div class="flex items-center gap-2.5">
+                  <i data-lucide="check-circle-2" class="w-5 h-5 shrink-0"></i>
+                  <span class="text-sm font-bold" id="addedConfirmationText">
+                    ¡Confirmado! Producto añadido a tu lista elegida.
+                  </span>
+                </div>
+                <button onclick="undoLastAdd()" class="text-xs font-extrabold underline hover:no-underline shrink-0">
+                  Deshacer
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque Inferior: Lista Elegida, Slider de Listas, Tabla Interactiva y 3 Botones de Acción -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-8 space-y-6">
+
+        <!-- Encabezado de Lista Elegida + Slider de Listas del Usuario -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-brand-purple">Organizador de compras</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Lista elegida</h2>
+          </div>
+
+          <!-- Slider horizontal de listas del usuario + botón nueva lista -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="userListsSlider">
+            <!-- Renderizado dinámicamente vía JS -->
+          </div>
+        </div>
+
+        <!-- Tabla Interactiva de la Lista Elegida -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3.5 px-4">Icono</th>
+                <th class="py-3.5 px-4">Nombre</th>
+                <th class="py-3.5 px-4 text-center">Cantidad</th>
+                <th class="py-3.5 px-4 text-right">Unidad / Precio</th>
+                <th class="py-3.5 px-4 text-right">Total / Precio</th>
+                <th class="py-3.5 px-4 text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="shoppingListTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Filas renderizadas dinámicamente vía JS -->
+            </tbody>
+            <tfoot>
+              <tr class="bg-brand-greenSoft/35 border-t-2 border-brand-green/30 font-extrabold text-slate-900">
+                <td colspan="4" class="py-4 px-4 text-right text-sm sm:text-base">
+                  Total estimado de la lista (<span id="listTotalItemsFooter">0</span> productos):
+                </td>
+                <td id="listGrandTotal" class="py-4 px-4 text-right text-lg sm:text-xl text-brand-green">
+                  $0
+                </td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Tres Botones Inferiores Jerarquizados: Guardar, Comprar y Compartir -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <!-- Botón 1: Guardar (Verde Secundario) -->
+          <button
+            onclick="handleSaveList()"
+            class="py-3.5 px-5 rounded-xl bg-brand-green hover:bg-brand-greenLight text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-xs transition-all active:scale-95"
+          >
+            <i data-lucide="bookmark-check" class="w-5 h-5"></i>
+            <span>Guardar</span>
+          </button>
+
+          <!-- Botón 2: Comprar (Morado Acento 10% - Acción Principal de Conversión) -->
+          <button
+            onclick="handleBuyList()"
+            class="py-3.5 px-5 rounded-xl bg-brand-purple hover:bg-brand-purpleDark text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md shadow-brand-purple/20 transition-all active:scale-95"
+          >
+            <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+            <span>Comprar</span>
+          </button>
+
+          <!-- Botón 3: Compartir (Blanco con borde limpio) -->
+          <button
+            onclick="handleShareList()"
+            class="py-3.5 px-5 rounded-xl bg-white hover:bg-slate-50 border-2 border-slate-200 text-slate-800 font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-95"
+          >
+            <i data-lucide="share-2" class="w-5 h-5 text-brand-green"></i>
+            <span>Compartir</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       PIE DE PÁGINA MINIMALISTA
+       ===================================================================== -->
+  <footer class="bg-white border-t border-slate-200 mt-12 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-slate-700">Mercado Vivo</span>
+        <span>• Asociación de Mercados Municipales y Ferias de Productores</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <button onclick="switchView('view1')" class="hover:text-brand-green">Explorar</button>
+        <button onclick="switchView('view2')" class="hover:text-brand-green">Asistencia Fácil</button>
+        <button onclick="openModal('labelsGuideModal')" class="hover:text-brand-purple">Guía de Etiquetas</button>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- =====================================================================
+       MODALES INTERACTIVOS (Revelación Progresiva y Control del Usuario)
+       ===================================================================== -->
+
+  <!-- MODAL 1: CHAT ASISTENTE IA DE GUSTOS (Pantalla 1) -->
+  <div id="aiChatModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-view flex flex-col max-h-[85vh]">
+      <div class="p-5 bg-brand-purple text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-base">Asistente de Gustos IA</h3>
+            <p class="text-xs text-purple-100">Te recomiendo productos frescos del catálogo según lo que quieras cocinar</p>
+          </div>
+        </div>
+        <button onclick="closeModal('aiChatModal')" class="p-2 rounded-xl hover:bg-white/20 transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Historial de mensajes -->
+      <div id="aiChatMessages" class="p-5 space-y-3 overflow-y-auto flex-1 bg-slate-50 text-sm">
+        <div class="bg-white p-3.5 rounded-2xl rounded-tl-none border border-slate-200 shadow-2xs text-slate-700">
+          ¡Hola! 👋 Soy tu guía de <strong>Mercado Vivo</strong>. Cuéntame qué te provoca cocinar hoy o elige una sugerencia rápida abajo y busco los mejores productos frescos disponibles ahora.
+        </div>
+      </div>
+
+      <!-- Chips de prompts rápidos -->
+      <div class="px-4 py-2.5 bg-white border-t border-slate-100 flex gap-2 overflow-x-auto no-scrollbar">
+        <button onclick="sendAiPreset('Quiero hacer una ensalada fresca y económica')" class="px-3 py-1.5 rounded-full bg-brand-purpleSoft text-brand-purple text-xs font-semibold whitespace-nowrap hover:bg-brand-purple/20">
+          🥗 Ensalada fresca
+        </button>
+        <button onclick="sendAiPreset('Busco frutas dulces para desayuno saludable')" class="px-3 py-1.5 rounded-full bg-brand-purpleSoft text-brand-purple text-xs font-semibold whitespace-nowrap hover:bg-brand-purple/20">
+          🍓 Desayuno con frutas
+        </button>
+        <button onclick="sendAiPreset('¿Qué ofertas hay hoy en verduras?')" class="px-3 py-1.5 rounded-full bg-brand-greenSoft text-brand-green text-xs font-semibold whitespace-nowrap hover:bg-brand-green/20">
+          🏷️ Mejores ofertas hoy
+        </button>
+      </div>
+
+      <!-- Input de chat -->
+      <form onsubmit="handleAiChatSubmit(event)" class="p-4 bg-white border-t border-slate-200 flex gap-2">
+        <input
+          id="aiChatInput"
+          type="text"
+          placeholder="Ej: Ingredientes para sopa de verduras..."
+          class="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-brand-purple"
+        />
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-brand-purple hover:bg-brand-purpleDark text-white font-bold text-sm">
+          Enviar
+        </button>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- MODAL 2: AGENTE MULTIMODAL DE ASISTENCIA FÁCIL (Pantalla 2 - "Necesito Ayuda") -->
+  <div id="multimodalHelpModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border-2 border-brand-purple overflow-hidden animate-view">
+      <div class="p-6 bg-brand-purple text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <i data-lucide="volume-2" class="w-7 h-7"></i>
+          <div>
+            <h3 class="text-xl font-extrabold">Asistente Multimodal de Ayuda</h3>
+            <p class="text-xs text-purple-100">Lectura en voz alta, letra grande y guía paso a paso</p>
+          </div>
+        </div>
+        <button onclick="closeModal('multimodalHelpModal')" class="p-2 rounded-xl bg-white/15 hover:bg-white/25">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- Respuesta visual grande y clara -->
+        <div id="multimodalResponseBox" class="p-5 rounded-2xl bg-brand-purpleSoft/50 border border-brand-purple/30 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-brand-purple">Mensaje del Asistente</span>
+            <button onclick="speakCurrentHelpText()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-purple text-white text-xs font-bold">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+              <span>Escuchar en voz alta</span>
+            </button>
+          </div>
+          <p id="multimodalHelpText" class="text-lg font-bold text-slate-900 leading-snug">
+            Estás viendo el Puesto Don Mateo. Está abierto ahora en el Pasillo B y tiene paltas, tomates y miel fresca a buen precio. ¿En qué te ayudo?
+          </p>
+        </div>
+
+        <!-- Botones grandes de interacción sencilla -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            onclick="triggerMultimodalAction('leer')"
+            class="p-4 rounded-2xl border-2 border-slate-200 hover:border-brand-purple bg-white text-left flex items-center gap-3 transition-all"
+          >
+            <div class="w-11 h-11 rounded-xl bg-brand-greenSoft text-brand-green flex items-center justify-center shrink-0">
+              <i data-lucide="file-audio" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <span class="block font-extrabold text-slate-900 text-base">Leer precios del puesto</span>
+              <span class="text-xs text-slate-500">Resumen simple y claro</span>
+            </div>
+          </button>
+
+          <button
+            onclick="triggerMultimodalAction('llegar')"
+            class="p-4 rounded-2xl border-2 border-slate-200 hover:border-brand-purple bg-white text-left flex items-center gap-3 transition-all"
+          >
+            <div class="w-11 h-11 rounded-xl bg-brand-purpleSoft text-brand-purple flex items-center justify-center shrink-0">
+              <i data-lucide="map-pin" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <span class="block font-extrabold text-slate-900 text-base">¿Cómo llego al puesto?</span>
+              <span class="text-xs text-slate-500">Indicaciones sin perderse</span>
+            </div>
+          </button>
+
+          <button
+            onclick="triggerMultimodalAction('taller')"
+            class="p-4 rounded-2xl border-2 border-slate-200 hover:border-brand-purple bg-white text-left flex items-center gap-3 transition-all"
+          >
+            <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <i data-lucide="sparkles" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <span class="block font-extrabold text-slate-900 text-base">Explicar talleres</span>
+              <span class="text-xs text-slate-500">En palabras sencillas</span>
+            </div>
+          </button>
+
+          <button
+            onclick="closeModal('multimodalHelpModal'); toggleBudgetCalculator();"
+            class="p-4 rounded-2xl border-2 border-brand-green bg-brand-greenSoft/40 hover:bg-brand-greenSoft text-left flex items-center gap-3 transition-all"
+          >
+            <div class="w-11 h-11 rounded-xl bg-brand-green text-white flex items-center justify-center shrink-0">
+              <i data-lucide="calculator" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <span class="block font-extrabold text-brand-green text-base">Calcular mi dinero</span>
+              <span class="text-xs text-slate-600">Abrir calculadora fácil</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL 3: GUÍA DE ETIQUETAS Y SELLOS (Pantalla 3 - Segmento 3) -->
+  <div id="labelsGuideModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-view">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-brand-purpleSoft text-brand-purple flex items-center justify-center">
+            <i data-lucide="badge-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-lg text-slate-900">Guía de Etiquetas Mercado Vivo</h3>
+            <p class="text-xs text-slate-500">Conoce qué significa cada sello en nuestros productos</p>
+          </div>
+        </div>
+        <button onclick="closeModal('labelsGuideModal')" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3 max-h-[65vh] overflow-y-auto">
+        <div class="p-4 rounded-2xl bg-brand-greenSoft/50 border border-brand-green/20 flex gap-3.5">
+          <span class="text-2xl">🌱</span>
+          <div>
+            <h4 class="font-bold text-brand-green text-sm">100% Agroecológico / Orgánico</h4>
+            <p class="text-xs text-slate-600 mt-0.5">Cultivado sin pesticidas ni fertilizantes químicos artificiales, cuidando la tierra y tu salud.</p>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex gap-3.5">
+          <span class="text-2xl">🚜</span>
+          <div>
+            <h4 class="font-bold text-emerald-800 text-sm">Km 0 • Productor Directo</h4>
+            <p class="text-xs text-slate-600 mt-0.5">Cosechado a menos de 40 km de la feria y vendido directamente por quien lo cultivó, sin intermediarios.</p>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-brand-purpleSoft/60 border border-brand-purple/20 flex gap-3.5">
+          <span class="text-2xl">🔥</span>
+          <div>
+            <h4 class="font-bold text-brand-purple text-sm">Oferta de Temporada / Tendencia</h4>
+            <p class="text-xs text-slate-600 mt-0.5">Producto en su mejor momento de cosecha con precio rebajado por abundancia natural esta semana.</p>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex gap-3.5">
+          <span class="text-2xl">🤝</span>
+          <div>
+            <h4 class="font-bold text-amber-800 text-sm">Comercio Justo Municipal</h4>
+            <p class="text-xs text-slate-600 mt-0.5">Garantiza un pago digno al pequeño agricultor y precios transparentes regulados por la asociación.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 bg-slate-50 border-t border-slate-100 text-right">
+        <button onclick="closeModal('labelsGuideModal')" class="px-5 py-2.5 rounded-xl bg-brand-green text-white font-bold text-sm">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL 4: PERFIL DE USUARIO ("YO") -->
+  <div id="profileModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-view">
+      <div class="p-5 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-brand-purple text-white flex items-center justify-center font-extrabold text-lg">
+            CM
+          </div>
+          <div>
+            <h3 class="font-extrabold text-base">Camila Morales</h3>
+            <p class="text-xs text-slate-300">Vecina Frecuente • Feria Central</p>
+          </div>
+        </div>
+        <button onclick="closeModal('profileModal')" class="p-2 rounded-xl hover:bg-white/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-2xl bg-brand-greenSoft/50 border border-brand-green/20 text-center">
+            <span class="block text-2xl font-extrabold text-brand-green">12</span>
+            <span class="text-xs font-medium text-slate-600">Compras locales</span>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-brand-purpleSoft/50 border border-brand-purple/20 text-center">
+            <span class="block text-2xl font-extrabold text-brand-purple">3</span>
+            <span class="text-xs font-medium text-slate-600">Talleres inscritos</span>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <span class="block text-xs font-bold uppercase text-slate-400">Preferencias de compra</span>
+          <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200">
+            <span class="font-medium text-slate-700">Priorizar productos orgánicos</span>
+            <input type="checkbox" checked class="w-4 h-4 accent-brand-green" />
+          </label>
+          <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200">
+            <span class="font-medium text-slate-700">Avisarme ofertas de temporada</span>
+            <input type="checkbox" checked class="w-4 h-4 accent-brand-purple" />
+          </label>
+        </div>
+
+        <button onclick="closeModal('profileModal')" class="w-full py-3 rounded-xl bg-brand-green text-white font-bold">
+          Guardar preferencias
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================================
+       LÓGICA INTERACTIVA EN JAVASCRIPT PURO (Estado, Navegación, Microinteracciones)
+       ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. DATOS REALISTAS DEL MERCADO MUNICIPAL Y FERIA DE PRODUCTORES
+    // -----------------------------------------------------------------------
+    const STORES_DATA = [
+      {
+        id: 'store-1',
+        name: 'Puesto Don Mateo',
+        specialty: 'Frutas y Verduras Orgánicas',
+        location: 'Pasillo B, Puesto #14',
+        walkTime: '3 minutos (120 m)',
+        status: 'Abierto ahora',
+        rating: '4.9',
+        description: 'Cosechamos cada madrugada en el valle local. Sin intermediarios, precios justos y atención paciente para todos nuestros vecinos.',
+        images: [
+          'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=80',
+          'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=700&q=80',
+          'https://images.unsplash.com/photo-1573246123716-6b1782bfc499?auto=format&fit=crop&w=700&q=80'
+        ],
+        workshops: [
+          {
+            title: 'Cómo elegir paltas y frutas en su punto exacto',
+            date: 'Sábado 10:30 AM',
+            summary: 'Demostración práctica de 20 minutos frente al puesto. Gratis y sin inscripción previa.'
+          },
+          {
+            title: 'Conservación natural de hojas verdes sin plástico',
+            date: 'Domingo 11:00 AM',
+            summary: 'Aprende trucos sencillos para que tus verduras duren el doble en casa.'
+          }
+        ]
+      },
+      {
+        id: 'store-2',
+        name: 'Quesería Valle Verde',
+        specialty: 'Lácteos Artesanales y Huevos',
+        location: 'Pasillo A, Puesto #04',
+        walkTime: '1 minuto (45 m)',
+        status: 'Abierto ahora',
+        rating: '4.8',
+        description: 'Quesos frescos de campo, yogur natural sin azúcar y huevos de gallinas libres de pastoreo.',
+        images: [
+          'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?auto=format&fit=crop&w=700&q=80',
+          'https://images.unsplash.com/photo-1506976785307-8732e854ad03?auto=format&fit=crop&w=700&q=80',
+          'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=700&q=80'
+        ],
+        workshops: [
+          {
+            title: 'Cata guiada de quesos frescos locales',
+            date: 'Sábado 12:00 PM',
+            summary: 'Degustación gratuita con maridaje de mieles de la zona.'
+          }
+        ]
+      },
+      {
+        id: 'store-3',
+        name: 'Colmenar Sol del Sur',
+        specialty: 'Miel Pura y Propóleos',
+        location: 'Pasillo C, Puesto #09',
+        walkTime: '4 minutos (180 m)',
+        status: 'Abierto ahora',
+        rating: '5.0',
+        description: 'Apicultura sustentable familiar. Miel multiflora cruda, polen y propóleo natural.',
+        images: [
+          'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=700&q=80',
+          'https://images.unsplash.com/photo-1471943311424-646960669fbc?auto=format&fit=crop&w=700&q=80',
+          'https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?auto=format&fit=crop&w=700&q=80'
+        ],
+        workshops: [
+          {
+            title: 'Importancia de las abejas en los huertos urbanos',
+            date: 'Domingo 10:00 AM',
+            summary: 'Charla familiar con observación segura de panal educativo.'
+          }
+        ]
+      },
+      {
+        id: 'store-4',
+        name: 'Panadería Masa Madre Sur',
+        specialty: 'Panes Integrales y Semillas',
+        location: 'Entrada Norte, Puesto #02',
+        walkTime: '1 minuto (30 m)',
+        status: 'Abierto ahora',
+        rating: '4.9',
+        description: 'Horneado cada mañana con harinas integrales molidas en piedra y fermentación lenta de 24 horas.',
+        images: [
+          'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=80',
+          'https://images.unsplash.com/photo-1549931319-a545dcf3bc73?auto=format&fit=crop&w=700&q=80',
+          'https://images.unsplash.com/photo-1585478259715-876acc5be8eb?auto=format&fit=crop&w=700&q=80'
+        ],
+        workshops: [
+          {
+            title: 'Iniciación al pan casero con masa madre',
+            date: 'Sábado 09:30 AM',
+            summary: 'Llévate un frasco con cultivo madre activo para hornear en tu casa.'
+          }
+        ]
+      }
+    ];
+
+    const WORKSHOPS_DATA = [
+      {
+        id: 'ws-1',
+        title: 'Compostaje Casero sin Olores',
+        organizer: 'Puesto Don Mateo + Municipio',
+        date: 'Sábado • 11:00 AM',
+        spots: '6 cupos libres',
+        tag: 'Sustentabilidad',
+        icon: 'recycle'
+      },
+      {
+        id: 'ws-2',
+        title: 'Cocina de Aprovechamiento y Cero Desperdicio',
+        organizer: 'Colectivo Cocinas Vivas',
+        date: 'Sábado • 12:30 PM',
+        spots: '4 cupos libres',
+        tag: 'Tendencia',
+        icon: 'utensils'
+      },
+      {
+        id: 'ws-3',
+        title: 'Arma tu Huerto de Hierbas en Balcón',
+        organizer: 'Vivero Comunitario Sur',
+        date: 'Domingo • 10:30 AM',
+        spots: '9 cupos libres',
+        tag: 'Familiar',
+        icon: 'sprout'
+      }
+    ];
+
+    const PRODUCTS_DATA = [
+      {
+        id: 'prod-1',
+        name: 'Palta Hass Orgánica de Temporada',
+        category: 'Frutas',
+        price: 3800,
+        oldPrice: 4600,
+        unit: 'kg',
+        emoji: '🥑',
+        storeId: 'store-1',
+        storeName: 'Puesto Don Mateo',
+        isOffer: true,
+        labels: ['🌱 Orgánico', '🔥 Oferta -17%', '🚜 Km 0'],
+        image: 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&w=800&q=80',
+        description: 'Cosechada en su punto óptimo de maduración en huertos familiares libres de pesticidas sintéticos. Cremosa, rica en grasas saludables y perfecta para ensaladas o desayunos.'
+      },
+      {
+        id: 'prod-2',
+        name: 'Tomate Limachino Recién Cosechado',
+        category: 'Verduras',
+        price: 1900,
+        oldPrice: 2400,
+        unit: 'kg',
+        emoji: '🍅',
+        storeId: 'store-1',
+        storeName: 'Puesto Don Mateo',
+        isOffer: true,
+        labels: ['🚜 Km 0', '🔥 Oferta Hoy'],
+        image: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=800&q=80',
+        description: 'Tomate tradicional aromático, jugoso y de piel fina. Ideal para ensalada a la chilena, salsas caseras o consumo fresco.'
+      },
+      {
+        id: 'prod-3',
+        name: 'Frutillas Frescas del Valle',
+        category: 'Frutas',
+        price: 2500,
+        oldPrice: null,
+        unit: 'bandeja 500g',
+        emoji: '🍓',
+        storeId: 'store-1',
+        storeName: 'Puesto Don Mateo',
+        isOffer: false,
+        labels: ['🌱 Agroecológico', '🤝 Comercio Justo'],
+        image: 'https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=800&q=80',
+        description: 'Dulces, firmes y cosechadas esta misma mañana. Sin cámaras de frío prolongadas.'
+      },
+      {
+        id: 'prod-4',
+        name: 'Queso Fresco de Campo Artesanal',
+        category: 'Lácteos y Pan',
+        price: 4200,
+        oldPrice: 4900,
+        unit: 'pieza 500g',
+        emoji: '🧀',
+        storeId: 'store-2',
+        storeName: 'Quesería Valle Verde',
+        isOffer: true,
+        labels: ['🚜 Km 0', '🔥 Oferta Semana'],
+        image: 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?auto=format&fit=crop&w=800&q=80',
+        description: 'Elaborado con leche entera pasteurizada de vacas de libre pastoreo, bajo en sodio y textura suave.'
+      },
+      {
+        id: 'prod-5',
+        name: 'Pan Hogaza Integral Masa Madre',
+        category: 'Lácteos y Pan',
+        price: 2800,
+        oldPrice: null,
+        unit: 'unidad 750g',
+        emoji: '🍞',
+        storeId: 'store-4',
+        storeName: 'Panadería Masa Madre Sur',
+        isOffer: false,
+        labels: ['🌾 Fermentación 24h', '🤝 Comercio Justo'],
+        image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80',
+        description: 'Corteza crujiente y miga húmeda con semillas de maravilla y linaza tostadas.'
+      },
+      {
+        id: 'prod-6',
+        name: 'Espinaca Baby Orgánica Lavada',
+        category: 'Verduras',
+        price: 1500,
+        oldPrice: null,
+        unit: 'bolsa 250g',
+        emoji: '🥬',
+        storeId: 'store-1',
+        storeName: 'Puesto Don Mateo',
+        isOffer: false,
+        labels: ['🌱 Orgánico', '🚜 Km 0'],
+        image: 'https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=800&q=80',
+        description: 'Hojas tiernas listas para ensaladas o salteados rápidos, cultivadas sin agroquímicos.'
+      },
+      {
+        id: 'prod-7',
+        name: 'Miel Multiflora Cruda de Bosque',
+        category: 'Lácteos y Pan',
+        price: 5500,
+        oldPrice: 6200,
+        unit: 'frasco 500g',
+        emoji: '🍯',
+        storeId: 'store-3',
+        storeName: 'Colmenar Sol del Sur',
+        isOffer: true,
+        labels: ['🌱 Pura sin filtrar', '🔥 Oferta'],
+        image: 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=800&q=80',
+        description: 'Miel artesanal extraída en frío conservando todas sus enzimas y propiedades naturales.'
+      },
+      {
+        id: 'prod-8',
+        name: 'Zanahorias Dulces con Rama',
+        category: 'Verduras',
+        price: 1200,
+        oldPrice: null,
+        unit: 'atado 1kg',
+        emoji: '🥕',
+        storeId: 'store-1',
+        storeName: 'Puesto Don Mateo',
+        isOffer: false,
+        labels: ['🚜 Km 0', '🌱 Orgánico'],
+        image: 'https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?auto=format&fit=crop&w=800&q=80',
+        description: 'Crujientes y dulces, recién sacadas de la tierra esta mañana.'
+      }
+    ];
+
+    // -----------------------------------------------------------------------
+    // 2. ESTADO DE LA APLICACIÓN (Control y Libertad del Usuario)
+    // -----------------------------------------------------------------------
+    let appState = {
+      currentView: 'view1',
+      selectedStoreId: 'store-1',
+      selectedProductId: 'prod-1',
+      catalogFilter: 'todos',
+      calcPeople: 2,
+      activeListId: 'list-1',
+      lastAddedAction: null,
+      userLists: [
+        {
+          id: 'list-1',
+          name: 'Compras Semana',
+          items: [
+            { productId: 'prod-1', qty: 1 },
+            { productId: 'prod-2', qty: 2 },
+            { productId: 'prod-5', qty: 1 }
+          ]
+        },
+        {
+          id: 'list-2',
+          name: 'Feria Sábado',
+          items: [
+            { productId: 'prod-3', qty: 2 },
+            { productId: 'prod-4', qty: 1 }
+          ]
+        },
+        {
+          id: 'list-3',
+          name: 'Ofertas del Mes',
+          items: [
+            { productId: 'prod-7', qty: 1 }
+          ]
+        }
+      ]
+    };
+
+    // Formato de moneda local limpia
+    function formatCurrency(num) {
+      return '$' + num.toLocaleString('es-CL');
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. NAVEGACIÓN ENTRE LAS 3 INTERFACES
+    // -----------------------------------------------------------------------
+    function switchView(viewId) {
+      appState.currentView = viewId;
+
+      // Ocultar todas las vistas
+      document.querySelectorAll('.view-section').forEach(sec => {
+        sec.classList.add('hidden');
+      });
+
+      // Mostrar vista activa
+      const target = document.getElementById(viewId);
+      if (target) {
+        target.classList.remove('hidden');
+      }
+
+      // Actualizar estado visual de las pestañas de navegación enfocada
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.remove('bg-brand-green', 'text-white', 'shadow-xs');
+        btn.classList.add('bg-slate-100', 'text-slate-600');
+      });
+
+      const activeBtn = document.getElementById('nav-' + viewId);
+      if (activeBtn) {
+        activeBtn.classList.remove('bg-slate-100', 'text-slate-600');
+        activeBtn.classList.add('bg-brand-green', 'text-white', 'shadow-xs');
+      }
+
+      // Renderizar datos específicos si es necesario
+      if (viewId === 'view2') renderStoreDetailView();
+      if (viewId === 'view3') {
+        renderProductDetailView();
+        renderShoppingListsView();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. RENDERIZADO PANTALLA 1: EXPLORAR MERCADO
+    // -----------------------------------------------------------------------
+    function renderView1() {
+      // 1. Carrusel de Tiendas Disponibles Ahora
+      const storesContainer = document.getElementById('storesCarousel');
+      storesContainer.innerHTML = STORES_DATA.map(store => `
+        <div class="min-w-[270px] sm:min-w-[300px] bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs hover:shadow-md hover:border-brand-green/50 transition-all snap-start flex flex-col justify-between">
+          <div class="space-y-3">
+            <div class="relative h-32 rounded-xl overflow-hidden bg-slate-100">
+              <img
+                src="${store.images[0]}"
+                alt="${store.name}"
+                onerror="this.src='https://placehold.co/400x250/DCFCE7/15803D?text=Puesto+Local'"
+                class="w-full h-full object-cover"
+              />
+              <span class="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 text-brand-green text-xs font-bold shadow-xs">
+                <span class="w-2 h-2 rounded-full bg-brand-green pulse-dot"></span>
+                ${store.status}
+              </span>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between">
+                <h3 class="font-extrabold text-slate-900 text-base">${store.name}</h3>
+                <span class="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-lg">★ ${store.rating}</span>
+              </div>
+              <p class="text-xs font-medium text-brand-green mt-0.5">${store.specialty}</p>
+              <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                ${store.location}
+              </p>
+            </div>
+          </div>
+
+          <button
+            onclick="openStoreDetail('${store.id}')"
+            class="mt-4 w-full py-2.5 px-4 rounded-xl bg-brand-greenSoft/70 hover:bg-brand-green text-brand-green hover:text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5"
+          >
+            <span>Ver más del puesto</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+
+      // 2. Carrusel de Talleres en Tendencia
+      const workshopsContainer = document.getElementById('workshopsCarousel');
+      workshopsContainer.innerHTML = WORKSHOPS_DATA.map(ws => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between gap-3 hover:border-brand-purple/40 transition-all">
+          <div class="flex items-start gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-brand-purpleSoft text-brand-purple flex items-center justify-center shrink-0">
+              <i data-lucide="${ws.icon}" class="w-5 h-5"></i>
+            </div>
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-brand-purpleSoft text-brand-purple">${ws.tag}</span>
+                <span class="text-[11px] font-semibold text-brand-green">${ws.spots}</span>
+              </div>
+              <h3 class="font-bold text-slate-900 text-sm leading-snug">${ws.title}</h3>
+              <p class="text-xs text-slate-500">${ws.organizer}</p>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <span class="text-xs font-semibold text-slate-700 flex items-center gap-1">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-brand-purple"></i>
+              ${ws.date}
+            </span>
+            <button
+              onclick="reserveWorkshop('${ws.title}')"
+              class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-brand-purple text-white text-xs font-bold transition-colors"
+            >
+              Reservar cupo
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      // 3. Catálogo de Productos
+      renderCatalogGrid();
+    }
+
+    function filterCatalog(category) {
+      appState.catalogFilter = category;
+      document.querySelectorAll('.cat-filter-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-filter') === category;
+        if (isSelected) {
+          btn.className = 'cat-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-brand-green text-white transition-all';
+        } else {
+          btn.className = 'cat-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition-all';
+        }
+      });
+      renderCatalogGrid();
+    }
+
+    function renderCatalogGrid() {
+      const grid = document.getElementById('catalogGrid');
+      const filtered = PRODUCTS_DATA.filter(p => {
+        if (appState.catalogFilter === 'todos') return true;
+        if (appState.catalogFilter === 'Oferta') return p.isOffer;
+        return p.category === appState.catalogFilter;
+      });
+
+      grid.innerHTML = filtered.map(prod => `
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs hover:shadow-md transition-all flex flex-col justify-between group">
+          <div onclick="openProductDetail('${prod.id}')" class="cursor-pointer">
+            <div class="relative h-40 bg-slate-100 overflow-hidden">
+              <img
+                src="${prod.image}"
+                alt="${prod.name}"
+                onerror="this.src='https://placehold.co/400x300/DCFCE7/15803D?text=Producto+Fresco'"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              />
+              <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+                ${prod.isOffer ? '<span class="px-2.5 py-0.5 rounded-full bg-brand-purple text-white text-[11px] font-bold shadow-xs">Oferta</span>' : ''}
+                <span class="px-2.5 py-0.5 rounded-full bg-white/95 text-slate-800 text-[11px] font-semibold shadow-xs">${prod.category}</span>
+              </div>
+            </div>
+
+            <div class="p-4 space-y-1.5">
+              <span class="text-[11px] font-semibold text-brand-green">${prod.storeName}</span>
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base line-clamp-1 group-hover:text-brand-green transition-colors">
+                ${prod.emoji} ${prod.name}
+              </h3>
+              <div class="flex items-baseline gap-2 pt-1">
+                <span class="text-lg font-extrabold text-slate-900">${formatCurrency(prod.price)}</span>
+                <span class="text-xs text-slate-500">/ ${prod.unit}</span>
+                ${prod.oldPrice ? `<span class="text-xs text-slate-400 line-through">${formatCurrency(prod.oldPrice)}</span>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div class="px-4 pb-4 pt-1 flex items-center gap-2">
+            <button
+              onclick="openProductDetail('${prod.id}')"
+              class="flex-1 py-2 px-3 rounded-xl border border-slate-200 hover:border-brand-green text-slate-700 hover:text-brand-green font-semibold text-xs transition-colors"
+            >
+              Ver detalle
+            </button>
+            <button
+              onclick="quickAddToList('${prod.id}')"
+              class="py-2 px-3.5 rounded-xl bg-brand-green hover:bg-brand-greenLight text-white font-bold text-xs flex items-center gap-1 transition-colors"
+              title="Añadir rápido a mi lista"
+            >
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Lista</span>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    function openStoreDetail(storeId) {
+      appState.selectedStoreId = storeId;
+      switchView('view2');
+    }
+
+    function openProductDetail(productId) {
+      appState.selectedProductId = productId;
+      // Ocultar banner previo al abrir un nuevo producto
+      const banner = document.getElementById('addedConfirmationBanner');
+      if (banner) {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }
+      switchView('view3');
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. RENDERIZADO PANTALLA 2: DETALLE DE PUESTO Y ASISTENCIA FÁCIL
+    // -----------------------------------------------------------------------
+    function renderStoreDetailView() {
+      const store = STORES_DATA.find(s => s.id === appState.selectedStoreId) || STORES_DATA[0];
+
+      // Poblar selector de tiendas
+      const selector = document.getElementById('storeSelector');
+      selector.innerHTML = STORES_DATA.map(s => `
+        <option value="${s.id}" ${s.id === store.id ? 'selected' : ''}>${s.name}</option>
+      `).join('');
+
+      document.getElementById('storeTitle').textContent = `${store.name} - ${store.specialty}`;
+      document.getElementById('storeBadgeSpecialty').textContent = store.specialty;
+      document.getElementById('storeDescription').textContent = store.description;
+      document.getElementById('storeWalkTime').textContent = store.walkTime;
+
+      // Galería de 3 fotos
+      const gallery = document.getElementById('storeGallery');
+      gallery.innerHTML = store.images.map((imgUrl, idx) => `
+        <div class="h-44 sm:h-52 rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+          <img
+            src="${imgUrl}"
+            alt="Foto ${idx + 1} de ${store.name}"
+            onerror="this.src='https://placehold.co/500x350/DCFCE7/15803D?text=Foto+del+Puesto'"
+            class="w-full h-full object-cover"
+          />
+        </div>
+      `).join('');
+
+      // Acordeón 1: Productos disponibles en este puesto
+      const storeProducts = PRODUCTS_DATA.filter(p => p.storeId === store.id);
+      const productsContainer = document.getElementById('storeProductsList');
+      productsContainer.innerHTML = storeProducts.map(p => `
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="text-3xl">${p.emoji}</span>
+            <div>
+              <h4 class="font-bold text-slate-900 text-base">${p.name}</h4>
+              <span class="text-sm font-extrabold text-brand-green">${formatCurrency(p.price)}</span>
+              <span class="text-xs text-slate-500">por ${p.unit}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              onclick="openProductDetail('${p.id}')"
+              class="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-brand-green text-slate-800 font-bold text-xs sm:text-sm"
+            >
+              Ver ficha
+            </button>
+            <button
+              onclick="quickAddToList('${p.id}')"
+              class="px-3.5 py-2.5 rounded-xl bg-brand-green text-white font-bold text-xs sm:text-sm"
+            >
+              + Lista
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      // Acordeón 2: Talleres o eventos que organizará el puesto
+      const workshopsContainer = document.getElementById('storeWorkshopsSummary');
+      workshopsContainer.innerHTML = store.workshops.map(w => `
+        <div class="p-4 rounded-xl bg-brand-purpleSoft/40 border border-brand-purple/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-brand-purple text-white text-xs font-bold">${w.date}</span>
+            <h4 class="font-extrabold text-slate-900 text-base">${w.title}</h4>
+            <p class="text-sm text-slate-700">${w.summary}</p>
+          </div>
+          <button
+            onclick="reserveWorkshop('${w.title}')"
+            class="px-4 py-2.5 rounded-xl bg-brand-purple text-white font-bold text-sm shrink-0"
+          >
+            Anotarme gratis
+          </button>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    function selectStoreById(id) {
+      appState.selectedStoreId = id;
+      renderStoreDetailView();
+      showToast('Puesto actualizado en pantalla', 'green');
+    }
+
+    function toggleAccordion(accId) {
+      const content = document.getElementById(accId);
+      const icon = document.getElementById('icon-' + accId);
+      const isHidden = content.classList.contains('hidden');
+      if (isHidden) {
+        content.classList.remove('hidden');
+        icon.classList.add('rotate-180');
+      } else {
+        content.classList.add('hidden');
+        icon.classList.remove('rotate-180');
+      }
+    }
+
+    // Calculadora de Presupuesto y Tiempo
+    function toggleBudgetCalculator() {
+      const panel = document.getElementById('budgetCalculatorPanel');
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) {
+        recalculateTrip();
+      }
+    }
+
+    function adjustCalcPeople(delta) {
+      appState.calcPeople = Math.max(1, Math.min(10, appState.calcPeople + delta));
+      document.getElementById('calcPeopleVal').textContent = appState.calcPeople;
+      recalculateTrip();
+    }
+
+    function recalculateTrip() {
+      const days = parseInt(document.getElementById('calcDaysSelect').value, 10);
+      const pace = document.getElementById('calcPaceSelect').value;
+      const basePerPersonDay = 1850;
+      const totalMoney = appState.calcPeople * days * basePerPersonDay;
+      const baseTime = pace === 'tranquilo' ? 20 : 12;
+      const totalTime = baseTime + (appState.calcPeople * 2) + (days > 7 ? 10 : 0);
+
+      document.getElementById('calcTotalMoney').textContent = formatCurrency(totalMoney);
+      document.getElementById('calcTotalTime').textContent = `${totalTime} min`;
+    }
+
+    function applySuggestedBudgetToList() {
+      quickAddToList('prod-1');
+      quickAddToList('prod-2');
+      quickAddToList('prod-8');
+      showToast('Canasta fresca sugerida añadida a tu lista', 'purple');
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. RENDERIZADO PANTALLA 3: FICHA DE PRODUCTO Y LISTA DE COMPRAS
+    // -----------------------------------------------------------------------
+    function renderProductDetailView() {
+      const prod = PRODUCTS_DATA.find(p => p.id === appState.selectedProductId) || PRODUCTS_DATA[0];
+
+      document.getElementById('detailProductImg').src = prod.image;
+      document.getElementById('detailProductImg').alt = prod.name;
+      document.getElementById('detailProductStore').textContent = `${prod.storeName} • Disponible hoy`;
+      document.getElementById('detailProductName').textContent = `${prod.emoji} ${prod.name}`;
+      document.getElementById('detailProductPrice').textContent = formatCurrency(prod.price);
+      document.getElementById('detailProductUnit').textContent = `/ ${prod.unit}`;
+
+      const oldPriceEl = document.getElementById('detailProductOldPrice');
+      if (prod.oldPrice) {
+        oldPriceEl.textContent = formatCurrency(prod.oldPrice);
+        oldPriceEl.classList.remove('hidden');
+      } else {
+        oldPriceEl.classList.add('hidden');
+      }
+
+      document.getElementById('detailProductDesc').textContent = prod.description;
+
+      // Etiquetas visuales
+      const badgesContainer = document.getElementById('detailProductBadges');
+      badgesContainer.innerHTML = prod.labels.map(lbl => `
+        <span class="px-3 py-1 rounded-full bg-white/95 text-slate-900 font-bold text-xs shadow-sm">
+          ${lbl}
+        </span>
+      `).join('');
+    }
+
+    function addCurrentProductToSelectedList() {
+      const prod = PRODUCTS_DATA.find(p => p.id === appState.selectedProductId) || PRODUCTS_DATA[0];
+      addItemToList(appState.activeListId, prod.id, 1);
+
+      // Mostrar afirmación visual de confirmado en la ficha
+      const activeList = appState.userLists.find(l => l.id === appState.activeListId);
+      const banner = document.getElementById('addedConfirmationBanner');
+      const textEl = document.getElementById('addedConfirmationText');
+      textEl.textContent = `¡Confirmado! "${prod.name}" añadido a "${activeList.name}".`;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+
+      showToast(`Confirmado: ${prod.name} en tu lista`, 'green');
+    }
+
+    function undoLastAdd() {
+      if (!appState.lastAddedAction) return;
+      const { listId, productId } = appState.lastAddedAction;
+      updateItemQuantity(listId, productId, -1);
+      appState.lastAddedAction = null;
+
+      const banner = document.getElementById('addedConfirmationBanner');
+      banner.classList.add('hidden');
+      banner.classList.remove('flex');
+      showToast('Acción deshecha', 'slate');
+    }
+
+    function renderShoppingListsView() {
+      // 1. Slider de listas del usuario
+      const slider = document.getElementById('userListsSlider');
+      slider.innerHTML = appState.userLists.map(list => {
+        const isActive = list.id === appState.activeListId;
+        const count = list.items.reduce((acc, item) => acc + item.qty, 0);
+        return `
+          <button
+            onclick="selectUserList('${list.id}')"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center gap-2 transition-all ${
+              isActive
+                ? 'bg-brand-purple text-white shadow-sm'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+            }"
+          >
+            <span>${list.name}</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] ${
+              isActive ? 'bg-white/25 text-white' : 'bg-white text-slate-700'
+            }">${count}</span>
+          </button>
+        `;
+      }).join('') + `
+        <button
+          onclick="createNewUserList()"
+          class="px-3.5 py-2.5 rounded-xl border border-dashed border-slate-300 hover:border-brand-green text-slate-600 hover:text-brand-green text-xs font-bold whitespace-nowrap flex items-center gap-1"
+        >
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Nueva lista</span>
+        </button>
+      `;
+
+      // 2. Tabla de ítems de la lista activa
+      const activeList = appState.userLists.find(l => l.id === appState.activeListId) || appState.userLists[0];
+      const tbody = document.getElementById('shoppingListTableBody');
+
+      if (activeList.items.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 px-4 text-center text-slate-500">
+              <p class="font-semibold text-base text-slate-700">Tu lista "${activeList.name}" está vacía</p>
+              <p class="text-xs mt-1">Usa el botón "Agregar a la lista" arriba o explora el catálogo para añadir productos frescos.</p>
+            </td>
+          </tr>
+        `;
+        document.getElementById('listGrandTotal').textContent = '$0';
+        document.getElementById('listTotalItemsFooter').textContent = '0';
+        updateHeaderCounter();
+        lucide.createIcons();
+        return;
+      }
+
+      let grandTotal = 0;
+      let totalItems = 0;
+
+      tbody.innerHTML = activeList.items.map(entry => {
+        const prod = PRODUCTS_DATA.find(p => p.id === entry.productId);
+        if (!prod) return '';
+        const rowTotal = prod.price * entry.qty;
+        grandTotal += rowTotal;
+        totalItems += entry.qty;
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-4 text-2xl">${prod.emoji}</td>
+            <td class="py-3.5 px-4">
+              <button onclick="openProductDetail('${prod.id}')" class="font-bold text-slate-900 hover:text-brand-green text-left">
+                ${prod.name}
+              </button>
+              <span class="block text-[11px] text-slate-400">${prod.storeName}</span>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="inline-flex items-center justify-center gap-2 bg-slate-100 rounded-lg p-1 mx-auto">
+                <button
+                  onclick="updateItemQuantity('${activeList.id}', '${prod.id}', -1)"
+                  class="w-7 h-7 rounded-md bg-white hover:bg-slate-200 font-bold text-slate-700 shadow-2xs"
+                  aria-label="Disminuir cantidad"
+                >-</button>
+                <span class="w-6 text-center font-extrabold text-slate-900">${entry.qty}</span>
+                <button
+                  onclick="updateItemQuantity('${activeList.id}', '${prod.id}', 1)"
+                  class="w-7 h-7 rounded-md bg-white hover:bg-slate-200 font-bold text-slate-700 shadow-2xs"
+                  aria-label="Aumentar cantidad"
+                >+</button>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-right text-slate-600 font-medium whitespace-nowrap">
+              ${formatCurrency(prod.price)} <span class="text-xs text-slate-400">/ ${prod.unit}</span>
+            </td>
+            <td class="py-3.5 px-4 text-right font-extrabold text-slate-900 whitespace-nowrap">
+              ${formatCurrency(rowTotal)}
+            </td>
+            <td class="py-3.5 px-4 text-center">
+              <button
+                onclick="removeItemFromList('${activeList.id}', '${prod.id}')"
+                class="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:text-rose-700 hover:underline px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition-colors"
+              >
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>Borrar</span>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('listGrandTotal').textContent = formatCurrency(grandTotal);
+      document.getElementById('listTotalItemsFooter').textContent = totalItems;
+      updateHeaderCounter();
+      lucide.createIcons();
+    }
+
+    function selectUserList(listId) {
+      appState.activeListId = listId;
+      renderShoppingListsView();
+    }
+
+    function createNewUserList() {
+      const num = appState.userLists.length + 1;
+      const newId = 'list-' + Date.now();
+      appState.userLists.push({
+        id: newId,
+        name: `Lista Feria #${num}`,
+        items: []
+      });
+      appState.activeListId = newId;
+      renderShoppingListsView();
+      showToast(`Nueva lista "Lista Feria #${num}" creada`, 'purple');
+    }
+
+    function addItemToList(listId, productId, qtyToAdd) {
+      const list = appState.userLists.find(l => l.id === listId);
+      if (!list) return;
+      const existing = list.items.find(i => i.productId === productId);
+      if (existing) {
+        existing.qty += qtyToAdd;
+      } else {
+        list.items.push({ productId, qty: qtyToAdd });
+      }
+      appState.lastAddedAction = { listId, productId };
+      updateHeaderCounter();
+      if (appState.currentView === 'view3') {
+        renderShoppingListsView();
+      }
+    }
+
+    function quickAddToList(productId) {
+      const prod = PRODUCTS_DATA.find(p => p.id === productId);
+      addItemToList(appState.activeListId, productId, 1);
+      if (prod) {
+        showToast(`Añadido: ${prod.name}`, 'green');
+      }
+    }
+
+    function updateItemQuantity(listId, productId, delta) {
+      const list = appState.userLists.find(l => l.id === listId);
+      if (!list) return;
+      const idx = list.items.findIndex(i => i.productId === productId);
+      if (idx === -1) return;
+
+      list.items[idx].qty += delta;
+      if (list.items[idx].qty <= 0) {
+        list.items.splice(idx, 1);
+      }
+      renderShoppingListsView();
+    }
+
+    function removeItemFromList(listId, productId) {
+      const list = appState.userLists.find(l => l.id === listId);
+      if (!list) return;
+      list.items = list.items.filter(i => i.productId !== productId);
+      renderShoppingListsView();
+      showToast('Producto eliminado de la lista', 'slate');
+    }
+
+    function updateHeaderCounter() {
+      const activeList = appState.userLists.find(l => l.id === appState.activeListId) || appState.userLists[0];
+      const total = activeList.items.reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById('headerListCount').textContent = total;
+    }
+
+    // Acciones inferiores Pantalla 3: Guardar, Comprar y Compartir
+    function handleSaveList() {
+      const activeList = appState.userLists.find(l => l.id === appState.activeListId);
+      showToast(`Lista "${activeList.name}" guardada en tu perfil`, 'green');
+    }
+
+    function handleBuyList() {
+      const activeList = appState.userLists.find(l => l.id === appState.activeListId);
+      if (activeList.items.length === 0) {
+        showToast('Agrega al menos un producto antes de reservar compra', 'purple');
+        return;
+      }
+      showToast(`¡Pedido enviado a los puestos! Retira en 20 min con código #MV-408`, 'purple');
+    }
+
+    function handleShareList() {
+      const activeList = appState.userLists.find(l => l.id === appState.activeListId);
+      const summary = activeList.items.map(i => {
+        const p = PRODUCTS_DATA.find(prod => prod.id === i.productId);
+        return p ? `${i.qty}x ${p.name}` : '';
+      }).join(', ');
+
+      const shareText = `Mi lista "${activeList.name}" en Mercado Vivo: ${summary || 'Lista vacía'}`;
+
+      // Copiar al portapapeles usando execCommand compatible con iframes
+      const tempInput = document.createElement('textarea');
+      tempInput.value = shareText;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('Enlace y resumen de lista copiados para compartir', 'green');
+      } catch (err) {
+        showToast('Lista lista para compartir con tus vecinos', 'green');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. BÚSQUEDA GLOBAL INTERACTIVA (Encabezado Compartido)
+    // -----------------------------------------------------------------------
+    function handleGlobalSearch(query) {
+      const clearBtn = document.getElementById('clearSearchBtn');
+      const dropdown = document.getElementById('searchDropdown');
+      const resultsBox = document.getElementById('searchResultsContainer');
+
+      if (query.trim().length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+
+      dropdown.classList.remove('hidden');
+      const q = query.toLowerCase().trim();
+
+      const matchedProducts = PRODUCTS_DATA.filter(p =>
+        p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
+      ).slice(0, 4);
+
+      const matchedStores = STORES_DATA.filter(s =>
+        s.name.toLowerCase().includes(q) || s.specialty.toLowerCase().includes(q)
+      ).slice(0, 2);
+
+      if (matchedProducts.length === 0 && matchedStores.length === 0) {
+        resultsBox.innerHTML = `<p class="text-xs text-slate-500 py-3 text-center">No encontramos "${query}". Prueba con palta, tomate, miel o Don Mateo.</p>`;
+        return;
+      }
+
+      resultsBox.innerHTML = [
+        ...matchedProducts.map(p => `
+          <button
+            onclick="openProductDetail('${p.id}'); hideSearchDropdown();"
+            class="w-full p-2 rounded-xl hover:bg-slate-50 flex items-center justify-between text-left transition-colors"
+          >
+            <div class="flex items-center gap-2.5">
+              <span class="text-lg">${p.emoji}</span>
+              <div>
+                <span class="block text-xs font-bold text-slate-900">${p.name}</span>
+                <span class="text-[11px] text-slate-400">${p.storeName}</span>
+              </div>
+            </div>
+            <span class="text-xs font-extrabold text-brand-green">${formatCurrency(p.price)}</span>
+          </button>
+        `),
+        ...matchedStores.map(s => `
+          <button
+            onclick="openStoreDetail('${s.id}'); hideSearchDropdown();"
+            class="w-full p-2 rounded-xl hover:bg-brand-greenSoft/40 flex items-center justify-between text-left transition-colors"
+          >
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-lg bg-brand-greenSoft text-brand-green flex items-center justify-center text-xs font-bold">P</span>
+              <div>
+                <span class="block text-xs font-bold text-slate-900">${s.name}</span>
+                <span class="text-[11px] text-brand-green">${s.specialty}</span>
+              </div>
+            </div>
+            <span class="text-[11px] font-semibold text-slate-500">Ver puesto →</span>
+          </button>
+        `)
+      ].join('');
+    }
+
+    function showSearchDropdown() {
+      const input = document.getElementById('globalSearchInput');
+      handleGlobalSearch(input.value);
+    }
+
+    function hideSearchDropdown() {
+      document.getElementById('searchDropdown').classList.add('hidden');
+    }
+
+    function clearGlobalSearch() {
+      const input = document.getElementById('globalSearchInput');
+      input.value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      handleGlobalSearch('');
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. ASISTENTE IA DE GUSTOS (Modal Pantalla 1)
+    // -----------------------------------------------------------------------
+    function handleAiChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('aiChatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      sendAiPreset(text);
+    }
+
+    function sendAiPreset(userText) {
+      const box = document.getElementById('aiChatMessages');
+
+      // Burbuja del usuario
+      box.innerHTML += `
+        <div class="flex justify-end">
+          <div class="bg-brand-purple text-white px-4 py-2.5 rounded-2xl rounded-tr-none max-w-[82%] shadow-2xs">
+            ${userText}
+          </div>
+        </div>
+      `;
+
+      // Lógica inteligente de recomendación según palabras clave
+      const lower = userText.toLowerCase();
+      let recProd = PRODUCTS_DATA[0];
+      let replyText = 'Te recomiendo nuestra <strong>Palta Hass Orgánica ($3.800/kg)</strong> y <strong>Tomate Limachino ($1.900/kg)</strong> en Puesto Don Mateo. ¡Están en oferta hoy!';
+
+      if (lower.includes('fruta') || lower.includes('desayuno') || lower.includes('dulce')) {
+        recProd = PRODUCTS_DATA[2];
+        replyText = 'Para un desayuno fresco te sugiero las <strong>Frutillas Frescas del Valle ($2.500)</strong> acompañadas de <strong>Miel Multiflora Cruda ($5.500)</strong>.';
+      } else if (lower.includes('oferta') || lower.includes('barato') || lower.includes('económ')) {
+        recProd = PRODUCTS_DATA[1];
+        replyText = 'Hoy tenemos rebaja especial en <strong>Tomate Limachino ($1.900/kg)</strong> y <strong>Queso Fresco de Campo ($4.200)</strong>.';
+      } else if (lower.includes('sopa') || lower.includes('verdura')) {
+        recProd = PRODUCTS_DATA[7];
+        replyText = 'Para una sopa nutritiva te recomiendo <strong>Zanahorias Dulces con Rama ($1.200/kg)</strong> y <strong>Espinaca Baby Orgánica ($1.500)</strong>.';
+      }
+
+      setTimeout(() => {
+        box.innerHTML += `
+          <div class="bg-white p-3.5 rounded-2xl rounded-tl-none border border-slate-200 shadow-2xs space-y-2.5">
+            <p class="text-slate-700">${replyText}</p>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+              <span class="text-xs font-bold text-brand-green">${recProd.emoji} ${recProd.name}</span>
+              <button
+                onclick="closeModal('aiChatModal'); openProductDetail('${recProd.id}');"
+                class="px-3 py-1.5 rounded-lg bg-brand-purple text-white text-xs font-bold"
+              >
+                Ver producto →
+              </button>
+            </div>
+          </div>
+        `;
+        box.scrollTop = box.scrollHeight;
+      }, 280);
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. ASISTENTE MULTIMODAL DE AYUDA FÁCIL (Modal Pantalla 2)
+    // -----------------------------------------------------------------------
+    function triggerMultimodalAction(type) {
+      const store = STORES_DATA.find(s => s.id === appState.selectedStoreId) || STORES_DATA[0];
+      const textEl = document.getElementById('multimodalHelpText');
+
+      if (type === 'leer') {
+        const prods = PRODUCTS_DATA.filter(p => p.storeId === store.id);
+        const listStr = prods.map(p => `${p.name} a ${formatCurrency(p.price)} el ${p.unit}`).join('; ');
+        textEl.textContent = `En ${store.name} hoy tenemos: ${listStr}. Todos son productos frescos cosechados hoy.`;
+      } else if (type === 'llegar') {
+        textEl.textContent = `Para llegar a ${store.name}: entra por el portón principal de la feria y camina recto hacia el ${store.location}. Está a solo ${store.walkTime}.`;
+      } else if (type === 'taller') {
+        const ws = store.workshops[0];
+        textEl.textContent = `Este puesto organiza el taller "${ws.title}" el ${ws.date}. ${ws.summary}`;
+      }
+      speakCurrentHelpText();
+    }
+
+    function speakCurrentHelpText() {
+      const text = document.getElementById('multimodalHelpText').textContent;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'es-ES';
+        utterance.rate = 0.95;
+        window.speechSynthesis.speak(utterance);
+        showToast('Leyendo en voz alta...', 'purple');
+      } else {
+        showToast('Lectura visual activada en pantalla', 'purple');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 10. UTILIDADES DE MODALES, TALLERES Y NOTIFICACIONES TOAST
+    // -----------------------------------------------------------------------
+    function openModal(modalId) {
+      const m = document.getElementById(modalId);
+      if (m) {
+        m.classList.remove('hidden');
+        lucide.createIcons();
+      }
+    }
+
+    function closeModal(modalId) {
+      const m = document.getElementById(modalId);
+      if (m) m.classList.add('hidden');
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function reserveWorkshop(title) {
+      showToast(`¡Cupo reservado! Te esperamos en "${title}"`, 'purple');
+    }
+
+    function showToast(message, tone = 'green') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      const toneClasses = {
+        green: 'bg-brand-green text-white border-brand-greenLight',
+        purple: 'bg-brand-purple text-white border-brand-purpleDark',
+        slate: 'bg-slate-800 text-white border-slate-700'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-xs sm:text-sm font-bold animate-view ${toneClasses[tone] || toneClasses.green}`;
+      toast.innerHTML = `
+        <i data-lucide="check-circle" class="w-4 h-4 shrink-0"></i>
+        <span>${message}</span>
+      `;
+
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3000);
+    }
+
+    // Cerrar dropdown de búsqueda al hacer clic fuera
+    document.addEventListener('click', (e) => {
+      const searchContainer = document.getElementById('globalSearchInput')?.parentElement?.parentElement;
+      if (searchContainer && !searchContainer.contains(e.target)) {
+        hideSearchDropdown();
+      }
+    });
+
+    // Inicialización al cargar
+    window.addEventListener('DOMContentLoaded', () => {
+      renderView1();
+      renderStoreDetailView();
+      renderProductDetailView();
+      renderShoppingListsView();
+      updateHeaderCounter();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
